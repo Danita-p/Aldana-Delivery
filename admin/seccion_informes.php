@@ -1,10 +1,11 @@
-<!-- PESTAÑA 3: INFORMES DETALLADOS DE VENTAS                  -->
+<!-- PESTAÑA 3: INFORMES DETALLADOS DE VENTAS -->
 <div class="tab-pane fade <?= $tabActiva === 'informes' ? 'show active' : '' ?>" id="tab-informes">
     <div id="contenedor-informe">
         <div class="card shadow-sm border-0 p-3 mb-3">
             <form method="GET" class="d-flex align-items-center gap-2" id="form-filtro-informe">
+                <input type="hidden" name="tab" value="informes">
                 <label for="filtro_mes" class="fw-bold small mb-0">Filtrar por mes:</label>
-                <input id="filtro_mes" type="month" name="mes" value="<?= htmlspecialchars($filtroMes ?? date('Y-m')) ?>" class="form-control form-control-sm" style="max-width: 180px;">
+                <input id="filtro_mes" type="month" name="mes" value="<?= htmlspecialchars($filtroMes ?? date('Y-m')) ?>" class="form-control form-control-sm input-filtro-mes">
                 <button type="submit" class="btn btn-dark btn-sm">Ver Informe</button>
             </form>
         </div>
@@ -55,3 +56,21 @@
         </div>
     </div>
 </div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    document.addEventListener("submit", async (e) => {
+        const form = e.target;
+        if (!form || form.id !== "form-filtro-informe") return;
+        e.preventDefault();
+
+        const params = new URLSearchParams(new FormData(form)).toString();
+        const html = await (await fetch(`${window.location.pathname}?${params}`)).text();
+        const doc = new DOMParser().parseFromString(html, "text/html");
+
+        const nuevoInforme = doc.querySelector("#contenedor-informe");
+        const informeActual = document.querySelector("#contenedor-informe");
+        if (nuevoInforme && informeActual) informeActual.innerHTML = nuevoInforme.innerHTML;
+    });
+});
+</script>

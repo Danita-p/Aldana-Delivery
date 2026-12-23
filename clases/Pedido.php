@@ -11,19 +11,20 @@ class Pedido {
             // Iniciamos una transacción para asegurar la integridad de los datos
             $this->pdo->beginTransaction();
 
-            // 1. Insertar la cabecera del pedido (tabla pedidos simplificada)
-            $sqlPedido = "INSERT INTO pedido (direccion_entrega_pedido, entre_calles_pedido, metodo_pago_pedido,
-            observaciones_pedido, total_pedido, estado_pedido, fecha_pedido, nombre_cliente) 
-                          VALUES (?, ?, ?, ?, ?, 'Pendiente', NOW(), ?)";
-            
+            $fechaPedido = (new DateTimeImmutable('now', new DateTimeZone('America/Argentina/Buenos_Aires')))
+            ->format('Y-m-d H:i:s');
+
+            $sqlPedido = "INSERT INTO pedido (metodo_pago_pedido, observaciones_pedido, total_pedido,
+            estado_pedido, fecha_pedido, nombre_cliente)
+              VALUES (?, ?, ?, 'Pendiente', ?, ?)";
+
             $stmt = $this->pdo->prepare($sqlPedido);
             $stmt->execute([
-                $datos['direccion_entrega_pedido'],
-                $datos['entre_calles_pedido'],
                 $datos['metodo_pago_pedido'],
                 $datos['observaciones_pedido'],
-                $datos['total_pedido'], 
-                $datos['nombre_cliente'],
+                $datos['total_pedido'],
+                $fechaPedido,
+                $datos['nombre_cliente']
             ]);
 
             // Obtener el ID del pedido recién insertado

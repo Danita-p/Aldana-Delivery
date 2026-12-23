@@ -64,6 +64,7 @@ class Producto {
             if (!isset($listaProductos[$pid])) {
                 $listaProductos[$pid] = [
                     'id_producto'      => $pid,
+                    'id_categoria'     => (int)$r['id_categoria'],
                     'nombre_producto'  => $r['nombre_producto'],
                     'nombre_categoria' => $r['nombre_categoria'],
                     'disponible'       => $r['disponibilidad_producto'],

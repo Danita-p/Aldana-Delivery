@@ -1,0 +1,17 @@
+RewriteEngine On
+
+# Cliente -> /menu
+RewriteCond %{THE_REQUEST} \s/+vista_cliente\.php[\s?] [NC]
+RewriteRule ^vista_cliente\.php$ /menu [R=301,L,NE]
+
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^menu/?$ vista_cliente.php [L,QSA]
+
+# Admin -> /panel (o cambiá "panel" por el nombre que quieras)
+RewriteCond %{THE_REQUEST} \s/+admin/vista_admin\.php[\s?] [NC]
+RewriteRule ^admin/vista_admin\.php$ /admin/panel [R=301,L,NE]
+
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^admin/panel/?$ admin/vista_admin.php [L,QSA]
