@@ -1,6 +1,6 @@
-<nav class="navbar navbar-dark px-2 py-2 shadow-sm header-aldena" style="border-bottom: 2px solid var(--azul-principal);">
+<nav class="navbar navbar-dark px-2 py-2 shadow-sm header-aldena">
     <div class="d-flex align-items-center gap-2 overflow-hidden">
-        <img src="../assets/img/logo.jpg" alt="Logo" style="height: 30px; width: auto;">
+        <img src="../assets/img/logo.jpg" alt="Logo" class="logo-admin">
         <span class="navbar-brand fw-bold fs-6 text-white m-0 text-truncate">Administración</span>
     </div>
     <div class="d-flex align-items-center gap-1 flex-shrink-0">

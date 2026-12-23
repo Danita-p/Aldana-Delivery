@@ -1,23 +1,28 @@
 /* ==========================================
-   ESTILOS GENERALES Y PALETA DE AZULES (ALDENA)
+   1. VARIABLES Y BASE
    ========================================== */
-:root { 
-    --azul-principal: #00bfff; 
-    --azul-oscuro: #0ea5e9; 
-    --azul-claro: #e0f2fe; 
+:root {
+    --azul-principal: #00bfff;
+    --azul-oscuro: #0ea5e9;
+    --azul-hover: #0284c7;
+    --azul-claro: #e0f2fe;
     --fondo-general: #f4f6f9;
 }
 
-body { 
-    background-color: var(--fondo-general); 
-    padding-bottom: 90px; 
+body {
+    background-color: var(--fondo-general);
+    padding-bottom: 90px;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
+/* Ajuste cuando hay footer fijo visible */
 body.con-footer-fijo {
     padding-bottom: 72px;
 }
 
+/* ==========================================
+   2. ENCABEZADO, SUBBARRA Y FOOTER
+   ========================================== */
 .header-aldena,
 body footer.footer-aldena {
     background: linear-gradient(135deg, var(--azul-principal), var(--azul-oscuro));
@@ -43,6 +48,42 @@ body footer.footer-aldena {
     top: 38px;
 }
 
+.header-subbarra {
+    width: 100%;
+    min-height: 28px;
+}
+
+.header-subbarra .texto-zona {
+    color: #000000;
+}
+
+.estado-local {
+    --color-estado: #dc3545;
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--color-estado);
+    font-weight: 700;
+    font-size: 0.9rem;
+    white-space: nowrap;
+}
+
+.estado-local.is-abierto {
+    --color-estado: #182deb;
+}
+
+.estado-local::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
 body footer.footer-aldena {
     position: fixed;
     bottom: 0;
@@ -55,60 +96,236 @@ body footer.footer-aldena {
 }
 
 .footer-aldena-contenido {
-    max-width: 900px;
-    margin: 0 auto;
-    line-height: 1.3;
-}
-
-.footer-aldena-horario {
-    font-size: 0.85rem;
-    font-weight: 700;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: stretch;
+    width: fit-content;
+    max-width: 100%;
+    padding-inline: 0.25rem;
 }
 
 .footer-aldena-sub {
-    font-size: 0.8rem;
-    opacity: 0.92;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.8rem;
+    width: 100%;
 }
 
-/* Barra de categorías horizontal táctil */
-.nav-categorias { 
-    overflow-x: auto; 
-    white-space: nowrap; 
-    -webkit-overflow-scrolling: touch; 
-}
-.nav-categorias::-webkit-scrollbar { 
-    display: none; 
+.footer-aldena-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.90rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
 }
 
-/* Tarjetas de productos */
-.card-producto { 
-    border: none; 
-    border-radius: 12px; 
-    box-shadow: 0 2px 8px rgba(0,0,0,0.06); 
-    transition: transform 0.1s ease; 
+.footer-aldena-horario {
+    font-size: clamp(0.80rem, 2.7vw, 0.92rem);
+    font-weight: 800;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.header-extra {
+    position: relative;
+    height: 45px;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: visible;
+}
+
+/* Logo normal en header de vista cliente */
+.logo-cliente {
+    height: 75px;
+    width: auto;
+    display: block;
+}
+
+/* Footer fijo visible */
+body.con-footer-fijo footer.footer-aldena {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1035;
+    display: block;
+}
+
+.logo-admin {
+    height: 30px;
+    width: auto;
+}
+
+/* Borde inferior del header en administración */
+.header-aldena.navbar {
+    border-bottom: 2px solid var(--azul-principal);
+}
+
+/* ==========================================
+   3. NAVEGACIÓN Y PESTAÑAS
+   ========================================== */
+.nav-categorias {
+    overflow-x: auto;
+    white-space: nowrap;
+    -webkit-overflow-scrolling: touch;
+    z-index: 1030;
+}
+
+/* Margen para que al saltar a una categoría no quede tapada por la barra pegajosa */
+section[id^="cat-"] {
+    scroll-margin-top: 68px;
+}
+
+.nav-categorias::-webkit-scrollbar {
+    display: none;
+}
+
+.custom-tab:hover {
+    color: var(--azul-principal);
+}
+
+.nav-underline .nav-link {
+    color: var(--azul-principal);
+}
+
+/* ==========================================
+   4. TARJETAS, ACORDEONES Y MODALES
+   ========================================== */
+.card-producto {
+    border: none;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    transition: transform 0.1s ease;
     background: #ffffff;
 }
 
-/* Botones de tamaños y presentaciones (Celeste institucional para agregar al carrito) */
-.btn-opcion { 
-    font-size: 0.9rem; 
-    border-radius: 8px; 
-    border: 1px solid var(--azul-principal); 
-    color: var(--azul-oscuro); 
+#tab-pedidos .card {
+    border: 1px solid var(--azul-principal);
+    border-radius: 10px;
+}
+
+#tab-menu .card,
+.accordion-item {
+    background-color: #ffffff;
+    border: 2px solid var(--azul-principal);
+    border-radius: 10px;
+    margin-bottom: 10px;
+}
+
+#tab-menu .card-header {
+    border-top-left-radius: 8px;
+    border-top-right-radius: 8px;
+}
+
+#tab-menu .card-body.bg-light {
+    border-bottom-left-radius: 8px;
+    border-bottom-right-radius: 8px;
+}
+
+.badge-categoria,
+.accordion-button {
+    background-color: #ffffff;
+    color: #333333;
+    border: 1px solid var(--azul-principal);
+    border-radius: 8px;
+}
+
+.accordion-button:not(.collapsed) {
+    background-color: #f0f8ff;
+    color: #0080ff;
+}
+
+/* Base reutilizable para modal/formulario manual con borde del azul principal */
+.modal-pedido-manual-content {
+    border: 2px solid var(--azul-oscuro);
+}
+
+.modal-pedido-manual-header {
+    background-color: var(--azul-oscuro);
+    color: #ffffff;
+}
+
+.modal-pedido-manual-box {
+    border: 1px solid var(--azul-oscuro);
+    border-radius: 8px;
+    background-color: #f8f9fa;
+}
+
+/* ==========================================
+   5. BOTONES Y RESÚMENES
+   ========================================== */
+.btn-opcion {
+    font-size: 0.9rem;
+    border-radius: 8px;
+    border: 1px solid var(--azul-principal);
+    color: var(--azul-oscuro);
     background-color: var(--azul-claro);
     font-weight: 600;
     transition: all 0.2s ease;
 }
 
-.btn-opcion:hover { 
-    background-color: var(--azul-oscuro); 
-    color: #ffffff; 
+.btn-opcion:hover {
+    background-color: var(--azul-oscuro);
+    color: #ffffff;
     border-color: var(--azul-oscuro);
     transform: translateY(-1px);
     box-shadow: 0 3px 6px rgba(0, 191, 255, 0.25);
 }
 
-/* Barra flotante inferior del carrito: compacta, arriba del footer y a la derecha */
+.btn-aldena,
+.btn-confirmar-pedido,
+#tab-menu .btn-actualizar {
+    background-color: var(--azul-oscuro);
+    border-color: var(--azul-oscuro);
+    color: #ffffff;
+    font-weight: 600;
+}
+
+.btn-aldena:hover,
+.btn-confirmar-pedido:hover,
+#tab-menu .btn-actualizar:hover {
+    background-color: var(--azul-hover);
+    border-color: var(--azul-hover);
+    color: #ffffff;
+}
+
+#tab-menu .btn-agregar-producto {
+    background-color: var(--azul-principal);
+    border-color: var(--azul-principal);
+    border-radius: 10px;
+    color: #ffffff;
+}
+
+.btn-anadir-mas {
+    color: var(--azul-oscuro);
+    border: 1.5px solid var(--azul-oscuro);
+    background-color: transparent;
+}
+
+.btn-anadir-mas:hover,
+.btn-anadir-mas:focus {
+    color: #ffffff;
+    background-color: var(--azul-oscuro);
+    border-color: var(--azul-oscuro);
+}
+
+.resumen-total-verde {
+    background-color: rgba(25, 135, 84, 0.14);
+    border: 1px solid rgba(25, 135, 84, 0.35);
+    border-radius: 10px;
+    padding: 10px 14px;
+    color: #0f5132;
+}
+
+/* ==========================================
+   6. CARRITO FLOTANTE Y LOGIN
+   ========================================== */
 .barra-carrito {
     position: fixed;
     bottom: 62px;
@@ -132,100 +349,14 @@ body footer.footer-aldena {
     font-size: 0.88rem;
     font-weight: 700;
 }
-/* Botones de tamaños y presentaciones (Celeste institucional) */
-.btn-opcion { 
-    font-size: 0.85rem; 
-    border-radius: 8px; 
-    border-color: var(--azul-principal); 
-    color: var(--azul-oscuro); 
-    background-color: var(--azul-claro);
-}
-.btn-opcion:hover { 
-    background-color: var(--azul-oscuro); 
-    color: white; 
-    border-color: var(--azul-oscuro);
-}
 
-/* Botón principal de confirmación por WhatsApp en el modal */
-.btn-confirmar-pedido {
-    background-color: var(--azul-oscuro);
-    border: none;
-}
-.btn-confirmar-pedido:hover {
-    background-color: #0369a1;
-}
-
-/* Color cuando pasas el mouse por encima de las pestañas */
-.custom-tab:hover {
-    color: var(--azul-principal);
-}
-.nav-underline .nav-link {
-    color: var(--azul-principal);
-}
-
-/* Borde celeste finito y elegante para las tarjetas de pedidos */
-#tab-pedidos .card {
-    border: 1px solid var(--azul-principal);
-    border-radius: 10px; 
-}
-
-/* Tarjetas contenedoras y acordeones MENU */
-#tab-menu .card, 
-.accordion-item {
-    background-color: #ffffff;
-    border: 2px solid #00bfff; /* Borde celeste */
-    border-radius: 10px;
-    margin-bottom: 10px;
-}
-
-/* Cabeceras de tarjetas */
-#tab-menu .card-header {
-    border-top-left-radius: 8px;
-    border-top-right-radius: 8px;
-}
-
-#tab-menu .card-body.bg-light {
-    border-bottom-left-radius: 8px;
-    border-bottom-right-radius: 8px;
-}
-
-/* Botón principal de agregar producto */
-#tab-menu .btn-agregar-producto {
-    background-color: var(--azul-principal);
-    border-color: var(--azul-principal);
-    border-radius: 10px;
-    color: #ffffff;
-}
-
-/* Badges de categoría y botones del acordeón */
-.badge-categoria, 
-.accordion-button {
-    background-color: #ffffff;
-    color: #333333;
-    border: 1px solid #00bfff;
-    border-radius: 8px;
-}
-
-/* Color sutil cuando se abre el acordeón */
-.accordion-button:not(.collapsed) {
-    background-color: #f0f8ff; /* Celeste muy clarito al abrir */
-    color: #0080ff;
-}
-
-/* Botón de actualizar */
-#tab-menu .btn-actualizar {
-    background-color: var(--azul-oscuro);
-    color: #ffffff;
-}
-
-/* ESTILOS ESPECÍFICOS PARA EL LOGIN */
 body.login-body {
     background-color: #f0f9ff;
     height: 100vh;
     display: flex;
     align-items: center;
     justify-content: center;
-    margin: 0; 
+    margin: 0;
 }
 
 .card-login {
@@ -236,13 +367,186 @@ body.login-body {
     box-shadow: 0 4px 15px rgba(0, 191, 255, 0.15);
 }
 
-.btn-aldena {
-    background-color: var(--azul-oscuro);
-    color: white;
-    font-weight: 600;
+/* ==========================================
+   7. ESTADOS BLOQUEADOS Y ANIMACIONES
+   ========================================== */
+body.pedido-bloqueado main button,
+body.pedido-bloqueado .btn-opcion,
+body.pedido-bloqueado .btn-opcion:disabled {
+    opacity: 1;
+    filter: none;
+    cursor: not-allowed;
+    background-color: var(--azul-claro);
+    color: var(--azul-oscuro);
+    border-color: var(--azul-principal);
 }
 
-.btn-aldena:hover {
-    background-color: #0284c7;
-    color: white;
+body.pedido-bloqueado .btn-opcion.seleccionado {
+    background-color: var(--azul-oscuro);
+    color: #ffffff;
+    border-color: var(--azul-oscuro);
+}
+
+body.pedido-bloqueado .btn-confirmar-pedido,
+body.pedido-bloqueado .btn-confirmar-pedido:disabled {
+    opacity: 1;
+    filter: none;
+    cursor: not-allowed;
+    background-color: var(--azul-oscuro);
+    color: #ffffff;
+}
+
+#btnConfirmar.bloqueado-media-pizza {
+    opacity: 1;
+    cursor: not-allowed;
+}
+
+@keyframes vibrar-aviso {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-6px); }
+    40% { transform: translateX(6px); }
+    60% { transform: translateX(-4px); }
+    80% { transform: translateX(4px); }
+}
+
+.vibrar-aviso {
+    animation: vibrar-aviso 0.35s ease;
+}
+
+/* ==========================================
+   8. MINIATURAS Y CONTROLES DEL MENÚ ADMIN
+   ========================================== */
+.thumb-producto-admin {
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    border-radius: 8px;
+    flex-shrink: 0;
+}
+
+img.thumb-producto-admin {
+    width: 48px;
+    height: 48px;
+    max-width: 48px;
+    max-height: 48px;
+    object-fit: cover;
+    display: block;
+}
+
+.thumb-producto-vacio {
+    font-size: 0.7rem;
+}
+
+.input-precio-admin {
+    width: 150px;
+}
+
+.input-precio-nueva-opcion {
+    max-width: 110px;
+}
+
+/* Filtro de mes en informes */
+.input-filtro-mes {
+    max-width: 180px;
+}
+
+/* Filtro de fecha en pedidos */
+.input-filtro-fecha {
+    max-width: 175px;
+}
+
+/* Contenedor principal de administración */
+.admin-contenedor {
+    max-width: 900px;
+}
+
+/* ==========================================
+   8. MINIATURAS Y CONTROLES DEL MENÚ CLIENTE
+   ========================================== */
+.contenedor-cliente {
+    max-width: 720px;
+}
+
+/* Miniatura de producto en vista cliente */
+.thumb-producto-cliente {
+    width: 85px;
+    height: 85px;
+    object-fit: cover;
+    border-radius: 10px;
+    flex-shrink: 0;
+}
+
+/* Estado seleccionado en botones de presentación del cliente */
+.btn-opcion.seleccionado,
+button.seleccionado {
+    background-color: var(--azul-oscuro);
+    border-color: var(--azul-oscuro);
+    color: #ffffff;
+}
+
+/* Barra de carrito visible y bloqueada fuera de horario */
+.barra-carrito.is-visible {
+    display: block;
+}
+
+body.pedido-bloqueado .barra-carrito {
+    pointer-events: none;
+}
+
+/* Aviso de pedido registrado: oculto por defecto, visible con .is-visible */
+#avisoPedidoRegistrado {
+    display: none;
+}
+
+#avisoPedidoRegistrado.is-visible {
+    display: block;
+}
+
+/* Cartel flotante cuadrado compacto: fondo blanco y borde azul */
+.aviso-cerrado-flotante {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 1080;
+    width: min(68vw, 185px);
+    aspect-ratio: 1 / 1;
+    padding: 22px 14px 14px;
+    border-radius: 14px;
+    background-color: #ffffff;
+    border: 2px solid var(--azul-oscuro);
+    color: var(--azul-oscuro);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 8px;
+}
+
+.aviso-cerrado-flotante .d-flex {
+    flex-direction: column;
+    gap: 3px;
+}
+
+.aviso-cerrado-close {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 0.75rem;
+    height: 0.75rem;
+    opacity: 0.75;
+}
+
+/* Imagen clickeable y vista ampliada */
+.thumb-producto-cliente {
+    cursor: pointer;
+}
+
+.modal-img-ampliada {
+    max-height: 75vh;
+    width: auto;
+    max-width: 100%;
+    object-fit: contain;
 }

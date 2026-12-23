@@ -1,69 +1,105 @@
 <?php
-header('Content-Type: application/json');
-require_once 'clases/Conexion.php';
-require_once 'clases/Pedido.php'; 
+header('Content-Type: application/json; charset=utf-8');
 
-$input = json_decode(file_get_contents('php://input'), true);
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    http_response_code(405);
+    echo json_encode(['ok' => false, 'error' => 'Método no permitido.']);
+    exit;
+}
 
-if (!$input || empty($input['items']) || empty($input['nombre_cliente']) || empty($input['direccion_entrega_pedido'])) {
+require_once __DIR__ . '/clases/Conexion.php';
+require_once __DIR__ . '/clases/Pedido.php';
+
+require_once __DIR__ . '/includes/horario.php';
+if (!localEstaAbierto()) {
+    http_response_code(403);
+    echo json_encode(['ok' => false, 'error' => 'El local está cerrado en este horario.']);
+    exit;
+}
+
+$input = json_decode(file_get_contents('php://input') ?: '', true);
+
+if (!is_array($input)) {
+    http_response_code(400);
+    echo json_encode(['ok' => false, 'error' => 'JSON inválido.']);
+    exit;
+}
+
+$nombreCliente = trim((string)($input['nombre_cliente'] ?? ''));
+$itemsInput    = is_array($input['items'] ?? null) ? $input['items'] : [];
+
+if ($nombreCliente === '' || empty($itemsInput)) {
+    http_response_code(400);
     echo json_encode(['ok' => false, 'error' => 'Faltan datos obligatorios del pedido.']);
     exit;
 }
 
 try {
+    $pdo = (new Conexion())->getConexion();
 
-    $conexionObj = new Conexion();
-    $pdo = $conexionObj->getConexion();
-
-    // Calcular total real consultando precios en la BD (evita manipulaciones desde el navegador)
-    $totalPedido = 0;
+    // Calcular total real consultando precios y disponibilidad en la BD
+    $totalPedido    = 0.0;
     $itemsValidados = [];
 
-    $stmtPrecio = $pdo->prepare("
+    $stmtPrecio = $pdo->prepare('
         SELECT p.id_producto, p.nombre_producto, pr.id_presentacion, pr.nombre_presentacion, pr.precio_presentacion
         FROM presentacion_producto pr
         INNER JOIN producto p ON p.id_producto = pr.id_producto
         WHERE pr.id_presentacion = ?
-    ");
+          AND p.disponibilidad_producto = 1
+    ');
 
-    foreach ($input['items'] as $item) {
-        $cantidad = (int)$item['cantidad'];
-        if ($cantidad <= 0) continue;
-
-        $stmtPrecio->execute([$item['id_presentacion']]);
-        $row = $stmtPrecio->fetch();
-
-        if ($row) {
-            $subtotal = $row['precio_presentacion'] * $cantidad;
-            $totalPedido += $subtotal;
-            $itemsValidados[] = [
-                'id_producto'     => $row['id_producto'],
-                'id_presentacion' => $row['id_presentacion'],
-                'descripcion_pedido_vendido'     => $row['nombre_producto'] . ' - ' . $row['nombre_presentacion'],
-                'cantidad_pedido'        => $cantidad,
-                'precio_unitario_pedido' => $row['precio_presentacion']
-            ];
+    foreach ($itemsInput as $item) {
+        if (!is_array($item)) {
+            continue;
         }
+
+        $idPres   = (int)($item['id_presentacion'] ?? 0);
+        $cantidad = (int)($item['cantidad'] ?? 0);
+        if ($idPres <= 0 || $cantidad <= 0) {
+            continue;
+        }
+
+        $stmtPrecio->execute([$idPres]);
+        $row = $stmtPrecio->fetch(PDO::FETCH_ASSOC);
+        if (!$row) {
+            continue;
+        }
+
+        $precioUnit    = (float)$row['precio_presentacion'];
+        $totalPedido  += $precioUnit * $cantidad;
+        $itemsValidados[] = [
+            'id_producto'                  => (int)$row['id_producto'],
+            'id_presentacion'              => (int)$row['id_presentacion'],
+            'descripcion_pedido_vendido' => $row['nombre_producto'] . ' - ' . $row['nombre_presentacion'],
+            'cantidad_pedido'              => $cantidad,
+            'precio_unitario_pedido'       => $precioUnit
+        ];
     }
 
     if (empty($itemsValidados)) {
-        throw new Exception("No hay productos válidos en el carrito.");
+        http_response_code(400);
+        echo json_encode(['ok' => false, 'error' => 'No hay productos válidos en el carrito.']);
+        exit;
     }
 
     $datosPedido = [
-        'direccion_entrega_pedido' => $input['direccion_entrega_pedido'],
-        'entre_calles_pedido'      => $input['entre_calles_pedido'] ?? '',
-        'metodo_pago_pedido'       => $input['metodo_pago_pedido'] ?? '',
-        'observaciones_pedido'     => $input['observaciones_pedido'] ?? '',
-        'total_pedido'             => $totalPedido,
-        'nombre_cliente'           => $input['nombre_cliente']
+        'metodo_pago_pedido'   => trim((string)($input['metodo_pago_pedido'] ?? '')),
+        'observaciones_pedido' => trim((string)($input['observaciones_pedido'] ?? '')),
+        'total_pedido'         => $totalPedido,
+        'nombre_cliente'       => $nombreCliente
     ];
 
     $pedidoObj = new Pedido($pdo);
     $resultado = $pedidoObj->guardarPedido($datosPedido, $itemsValidados);
 
-    echo json_encode($resultado);
+    if (is_array($resultado)) {
+        $resultado['ok'] = $resultado['ok'] ?? true;
+        echo json_encode($resultado);
+    } else {
+        echo json_encode(['ok' => (bool)$resultado]);
+    }
 } catch (Throwable $e) {
+    http_response_code(500);
     echo json_encode(['ok' => false, 'error' => $e->getMessage()]);
 }
-?>

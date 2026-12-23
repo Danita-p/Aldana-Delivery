@@ -1,28 +1,24 @@
 <?php
 session_start();
 
-if (isset($_SESSION['admin_logueado']) && $_SESSION['admin_logueado'] === true) {
-    header("Location: vista_admin.php");
+if (!empty($_SESSION['admin_logueado'])) {
+    header('Location: vista_admin.php');
     exit;
 }
 
 require_once '../clases/Conexion.php';
 require_once '../clases/Administrador.php';
 
-$errorLogin = false;
+$errorLogin = isset($_GET['error']);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $usuario  = trim($_POST['usuario_admin'] ?? '');
     $password = $_POST['password_admin'] ?? '';
 
-    if ($usuario === '' || $password === '') {
-        $errorLogin = true;
-    } else {
-        $conexionObj = new Conexion();
-        $pdo = $conexionObj->getConexion();
-
+    if ($usuario !== '' && $password !== '') {
+        $pdo      = (new Conexion())->getConexion();
         $adminObj = new Administrador($pdo);
-        $admin = $adminObj->verificarLogin($usuario, $password);
+        $admin    = $adminObj->verificarLogin($usuario, $password);
 
         if ($admin) {
             session_regenerate_id(true);
@@ -30,13 +26,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['id_admin']       = $admin['id_admin'];
             $_SESSION['usuario_admin']  = $admin['usuario_admin'];
 
-            header("Location: vista_admin.php");
+            header('Location: vista_admin.php');
             exit;
         }
-
-        $errorLogin = true;
     }
-} elseif (isset($_GET['error'])) {
+
     $errorLogin = true;
 }
 ?>
@@ -56,11 +50,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <p class="text-muted small">Panel de Administración</p>
         </div>
 
-        <?php if (isset($_GET['error'])): ?>
+        <?php if ($errorLogin): ?>
             <div class="alert alert-danger py-2 small text-center">Usuario o contraseña incorrectos.</div>
         <?php endif; ?>
 
-        <form action="" method="POST">
+        <form method="POST">
             <div class="mb-3">
                 <label for="usuario" class="form-label small fw-semibold">Usuario</label>
                 <input type="text" class="form-control" id="usuario" name="usuario_admin" required autocomplete="off">
@@ -72,6 +66,5 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <button type="submit" class="btn btn-aldena w-100 py-2">Ingresar al Panel</button>
         </form>
     </div>
-
 </body>
 </html>
