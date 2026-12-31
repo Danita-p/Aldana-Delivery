@@ -1,5 +1,9 @@
 <?php
 session_start();
+// Limpia variables de sesión y destruye la sesión activa en el servidor
+$_SESSION = [];
 session_destroy();
-header("Location: vista_admin.php");
+
+// Vuelve al login 
+header('Location: login.php');
 exit;

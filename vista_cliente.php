@@ -2,16 +2,15 @@
 require_once __DIR__ . '/clases/Conexion.php';
 require_once __DIR__ . '/clases/Categoria.php';
 require_once __DIR__ . '/clases/Producto.php';
-
 require_once __DIR__ . '/includes/horario.php';
+
 $localAbierto = localEstaAbierto();
+$proximaApertura = $localAbierto ? '' : obtenerProximaApertura();
 
 $pdo = (new Conexion())->getConexion();
-
 $categoria = (new Categoria($pdo))->obtenerTodas();
 $menu      = (new Producto($pdo))->obtenerMenuDisponible();
 
-$proximaApertura = $localAbierto ? '' : obtenerProximaApertura();
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -40,6 +39,7 @@ $proximaApertura = $localAbierto ? '' : obtenerProximaApertura();
     <?php endforeach; ?>
 </nav>
 
+<!-- mensaje de confirmación de pedido registrado -->
 <div id="avisoPedidoRegistrado" class="container contenedor-cliente mt-3 d-none">
     <div class="alert alert-success alert-dismissible fade show shadow-sm mb-0" role="alert">
         <i class="bi bi-check-circle-fill me-1"></i>
@@ -49,6 +49,7 @@ $proximaApertura = $localAbierto ? '' : obtenerProximaApertura();
     </div>
 </div>
 
+<!-- catalogo agrupado por categorias y presentaciones -->
 <main class="container contenedor-cliente my-3">
     <?php foreach ($categoria as $cat): ?>
         <?php $catId = (int)$cat['id_categoria']; ?>
@@ -61,8 +62,10 @@ $proximaApertura = $localAbierto ? '' : obtenerProximaApertura();
                 <div class="d-flex flex-column gap-3">
                     <?php foreach ($menu[$catId] as $prod): ?>
                         <?php
-                        $imgArchivo = !empty($prod['imagen_producto']) ? basename((string)$prod['imagen_producto']) : '';
-                        $mostrarImg = $imgArchivo !== '' && $imgArchivo !== 'sin_foto.jpg' && file_exists(__DIR__ . '/assets/img/' . $imgArchivo);
+                            $imgArchivo = !empty($prod['imagen_producto']) ? basename((string)$prod['imagen_producto']) : '';
+                            $rutaFisica = __DIR__ . '/assets/img/' . $imgArchivo;
+                            $mostrarImg = $imgArchivo !== '' && $imgArchivo !== 'sin_foto.jpg' && is_file($rutaFisica);
+                            $imgVersion = $mostrarImg ? (int)@filemtime($rutaFisica) : 0;
                         ?>
                         <div class="card card-producto p-3">
                             <div class="d-flex justify-content-between align-items-start gap-3">
@@ -74,16 +77,17 @@ $proximaApertura = $localAbierto ? '' : obtenerProximaApertura();
                                 </div>
 
                                 <?php if ($mostrarImg): ?>
-                                    <img src="assets/img/<?= htmlspecialchars($imgArchivo) ?>"
+                                    <img src="assets/img/<?= htmlspecialchars($imgArchivo) ?>?v=<?= $imgVersion ?>"
                                     alt="<?= htmlspecialchars($prod['nombre_producto']) ?>"
                                     class="thumb-producto-cliente"
                                     role="button"
                                     tabindex="0"
-                                    data-img-src="assets/img/<?= htmlspecialchars($imgArchivo) ?>"
+                                    data-img-src="assets/img/<?= htmlspecialchars($imgArchivo) ?>?v=<?= $imgVersion ?>"
                                     data-img-alt="<?= htmlspecialchars($prod['nombre_producto']) ?>">
                                 <?php endif; ?>
                             </div>
 
+                            <!-- Botones por presentaciones -->
                             <div class="d-flex flex-wrap gap-2 mt-1">
                                 <?php foreach ($prod['opciones'] as $op): ?>
                                     <?php
@@ -115,6 +119,7 @@ $proximaApertura = $localAbierto ? '' : obtenerProximaApertura();
     <?php endforeach; ?>
 </main>
 
+<!-- Barra flotante inferior del carrito -->
 <div id="barraCarrito" class="barra-carrito" data-bs-toggle="modal" data-bs-target="#modalCarrito">
     <div class="d-flex align-items-center gap-2">
         <span><i class="bi bi-bag-check-fill me-1"></i>Ver pedido (<strong id="cantidadTotal">0</strong>)</span>
@@ -122,13 +127,7 @@ $proximaApertura = $localAbierto ? '' : obtenerProximaApertura();
     </div>
 </div>
 
-<?php include __DIR__ . '/includes/modal_carrito_vc.php'; ?>
-<?php include __DIR__ . '/includes/footer_vc.php'; ?>
-
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-</body>
-</html>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<!-- aviso de que el local está cerrado -->
 <div id="avisoLocalCerrado"
      class="aviso-cerrado-flotante d-none"
      role="alert">
@@ -139,10 +138,13 @@ $proximaApertura = $localAbierto ? '' : obtenerProximaApertura();
     <button type="button"
         class="btn-close aviso-cerrado-close"
         aria-label="Cerrar"
-        onclick="ocultarAvisoCerrado()">
+        onclick="ocultarCerrado()">
     </button>
 </div>
-<script src="assets/js/cliente.js"></script>
+<?php include __DIR__ . '/includes/modal_carrito_vc.php'; ?>
 <?php include __DIR__ . '/includes/footer_vc.php'; ?>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="assets/js/cliente.js"></script>
 </body>
 </html>

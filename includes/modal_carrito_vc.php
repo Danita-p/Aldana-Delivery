@@ -1,3 +1,4 @@
+<!-- modal para ver el carrito de compras y confirmar pedido -->
 <div class="modal fade" id="modalCarrito" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
@@ -58,7 +59,7 @@
     </div>
 </div>
 
-<!-- Modal hermano para ver la foto del producto ampliada -->
+<!-- Modal para ver la foto del producto ampliada -->
 <div class="modal fade" id="modalImagenProducto" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">

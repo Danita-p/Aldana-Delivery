@@ -40,7 +40,6 @@ class Producto {
                 'precio_presentacion' => (float)$r['precio_presentacion']
             ];
         }
-
         return $menu;
     }
 
@@ -66,6 +65,7 @@ class Producto {
                     'id_producto'      => $pid,
                     'id_categoria'     => (int)$r['id_categoria'],
                     'nombre_producto'  => $r['nombre_producto'],
+                    'descripcion_producto' => $r['descripcion_producto'],
                     'nombre_categoria' => $r['nombre_categoria'],
                     'disponible'       => $r['disponibilidad_producto'],
                     'imagen'           => $r['imagen_producto'],
@@ -88,6 +88,23 @@ class Producto {
         ];
     }
 
+    public function actualizarDatos($idProducto, $nombreProducto, $descripcionProducto) {
+    $idProducto = (int)$idProducto;
+    $nombre = trim((string)$nombreProducto);
+    $descripcion = trim((string)$descripcionProducto);
+
+    if ($idProducto <= 0 || $nombre === '') {
+        return false;
+    }
+
+    $stmt = $this->pdo->prepare("
+        UPDATE producto
+        SET nombre_producto = ?, descripcion_producto = ?
+        WHERE id_producto = ?
+    ");
+    return $stmt->execute([$nombre, $descripcion, $idProducto]);
+}
+
     public function toggleStock($idProducto, $estadoActual) {
         $nuevoEstado = (int)$estadoActual === 1 ? 0 : 1;
         $stmt = $this->pdo->prepare("UPDATE producto SET disponibilidad_producto = ? WHERE id_producto = ?");
@@ -99,20 +116,13 @@ class Producto {
             return null;
         }
 
-        $ext = strtolower(pathinfo($archivo['name'], PATHINFO_EXTENSION));
-        $permitidas = ['jpg', 'jpeg', 'png', 'webp'];
-        if (!in_array($ext, $permitidas, true)) {
-            return null;
-        }
+        require_once __DIR__ . '/../includes/imagenes.php';
 
-        $nombreNuevo = 'prod_' . uniqid() . '.' . $ext;
-        $destino = __DIR__ . '/../assets/img/' . $nombreNuevo;
+        $carpetaDestino = __DIR__ . '/../assets/img';
+        $baseNombre = 'prod_' . uniqid();
+        $res = guardarImagenOptimizada($archivo, $carpetaDestino, $baseNombre, 900, 80);
 
-        if (move_uploaded_file($archivo['tmp_name'], $destino)) {
-            return $nombreNuevo;
-        }
-
-        return null;
+        return !empty($res['ok']) ? $res['archivo'] : null;
     }
 
     private function borrarImagenSiExiste($nombreArchivo) {
@@ -145,7 +155,10 @@ class Producto {
             $this->pdo->commit();
             return true;
         } catch (Throwable $e) {
-            $this->pdo->rollBack();
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+
             $this->borrarImagenSiExiste($nombreFoto);
             throw $e;
         }
@@ -180,23 +193,12 @@ class Producto {
 
         $this->pdo->beginTransaction();
         try {
-            // Si existe relación directa o por presentación con detalle_pedido, limpiamos o desvinculamos primero
+            // limpia primero las presentaciones 
             try {
                 $stmtDetProd = $this->pdo->prepare("DELETE FROM detalle_pedido WHERE id_producto = ?");
                 $stmtDetProd->execute([$idProducto]);
             } catch (Throwable $e) {
-                // Si la tabla no tiene id_producto o usa otra columna, seguimos
-            }
-
-            try {
-                $stmtDetPres = $this->pdo->prepare("
-                    DELETE dp FROM detalle_pedido dp
-                    INNER JOIN presentacion_producto pr ON dp.id_presentacion = pr.id_presentacion
-                    WHERE pr.id_producto = ?
-                ");
-                $stmtDetPres->execute([$idProducto]);
-            } catch (Throwable $e) {
-                // Si no existe esa relación, seguimos
+                // sigue si la tabla no tiene id_producto
             }
 
             $stmtPres = $this->pdo->prepare("DELETE FROM presentacion_producto WHERE id_producto = ?");
@@ -214,7 +216,9 @@ class Producto {
 
             return $ok;
         } catch (Throwable $e) {
-            $this->pdo->rollBack();
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
             throw $e;
         }
     }

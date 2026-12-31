@@ -6,15 +6,16 @@ header('Content-Type: application/json; charset=utf-8');
 if (!isset($_SESSION['admin_logueado']) || $_SESSION['admin_logueado'] !== true) {
     http_response_code(401);
     ob_end_clean();
-    echo json_encode(['ok' => false, 'error' => 'No autorizado.']);
+    echo json_encode(['ok' => false, 'error' => 'No autorizado.'], JSON_UNESCAPED_UNICODE);
     exit;
 }
 
 try {
-    require_once __DIR__ . '/clases/Conexion.php';
+    require_once __DIR__ . '/../clases/Conexion.php';
+    require_once __DIR__ . '/../includes/horario.php';
     $pdo = (new Conexion())->getConexion();
 
-    require_once __DIR__ . '/includes/horario.php';
+    //calcula la fecha de jornada actual y el rango de turno
     $fechaHoyTurno = obtenerFechaJornadaActual();
     $fechaFiltro   = $_GET['fecha'] ?? $fechaHoyTurno;
     $rangoTurno    = obtenerRangoJornada($fechaFiltro);
@@ -31,6 +32,8 @@ try {
         ':hasta' => $rangoTurno['hasta'],
     ]);
     $pedidos = $stmtPedidos->fetchAll(PDO::FETCH_ASSOC);
+
+    //agrupa los detalles de cada pedido
     $detallesPorPedido = [];
     if (!empty($pedidos)) {
         $ids          = array_map(fn($p) => (int)$p['id_pedido'], $pedidos);
@@ -52,17 +55,20 @@ try {
         }
     }
 
+    //agrega los detalles a cada pedido
     foreach ($pedidos as &$ped) {
         $ped['detalles'] = $detallesPorPedido[(int)$ped['id_pedido']] ?? [];
     }
     unset($ped);
 
+    //limpia cualquier salida accidental antes de enviar la respuesta JSON
     ob_end_clean();
     echo json_encode(
         ['ok' => true, 'pedidos' => $pedidos],
         JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE
     );
 } catch (Throwable $e) {
+    error_log('Error en obtener_pedidos_nuevos.php: ' . $e->getMessage());
     http_response_code(500);
     ob_end_clean();
     echo json_encode(

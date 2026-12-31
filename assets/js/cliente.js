@@ -1,14 +1,16 @@
+//logica del cliente 
 const TEL = '5493884406261';
 let abierto = document.body?.dataset.localAbierto === '1';
 let proxApertura = document.body?.dataset.proximaApertura || '12:00 hs';
 let carrito = [];
 let timerEstado = null;
-let timerCerrado = null;
 
 const $ = (id) => document.getElementById(id);
 const pesos = (v) => '$' + Number(v || 0).toLocaleString('es-AR');
-const esc = (s) => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;' }[m]));
+const esc = (s) => String(s || '').replace(/[&<>"']/g, m => 
+    ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;' }[m]));
 
+//cierra modales abiertos y limpia el backdrop, para evitar que queden abiertos cambiando de pestaña o volviendo a la página
 function limpiarModales() {
     document.querySelectorAll('.modal.show').forEach(el => {
         if (el.contains(document.activeElement)) document.activeElement.blur();
@@ -24,6 +26,7 @@ function limpiarModales() {
     document.body.style.removeProperty('padding-right');
 }
 
+//muestra un aviso de que el pedido fue registrado y da el link de contacto por WhatsApp
 function pintarAvisoPedido(datos) {
     const box = $('avisoPedidoRegistrado');
     if (!box || !datos) return;
@@ -60,7 +63,6 @@ function limpiarAvisoPedido() {
 }
 
 function ocultarCerrado() {
-    clearTimeout(timerCerrado);
     const box = $('avisoLocalCerrado');
     if (box) { box.classList.add('d-none'); box.classList.remove('is-visible'); }
 }
@@ -73,22 +75,51 @@ function mostrarCerrado() {
     navigator.vibrate?.(70);
 }
 
+//habilita o marca como bloqueados los botones según el estado del local
 function aplicarBloqueo() {
     document.body.classList.toggle('pedido-bloqueado', !abierto);
     const barra = $('barraCarrito'), btn = $('btnConfirmar');
     const btns = document.querySelectorAll('main button, .btn-opcion');
 
     if (abierto) {
-        if (barra) { delete barra.dataset.bloqueado; barra.removeAttribute('aria-disabled'); barra.setAttribute('data-bs-toggle', 'modal'); barra.classList.toggle('is-visible', carrito.length > 0); }
-        if (btn) { delete btn.dataset.bloqueado; btn.removeAttribute('aria-disabled'); btn.disabled = false; btn.innerHTML = '<i class="bi bi-whatsapp"></i> Confirmar y Enviar por WhatsApp'; }
-        btns.forEach(b => { if (!b.closest('.thumb-producto-cliente')) { delete b.dataset.bloqueado; b.removeAttribute('aria-disabled'); b.disabled = false; } });
+        if (barra) {delete barra.dataset.bloqueado; 
+            barra.removeAttribute('aria-disabled'); 
+            barra.setAttribute('data-bs-toggle', 'modal'); 
+            barra.classList.toggle('is-visible', carrito.length > 0); 
+        }
+        if (btn) {delete btn.dataset.bloqueado; 
+            btn.removeAttribute('aria-disabled'); 
+            btn.disabled = false; 
+            btn.innerHTML = '<i class="bi bi-whatsapp"></i> Confirmar y Enviar por WhatsApp'; 
+        }
+        btns.forEach(b => { 
+            if (!b.closest('.thumb-producto-cliente')) {
+                delete b.dataset.bloqueado; 
+                b.removeAttribute('aria-disabled'); 
+                b.disabled = false; 
+            }
+        });
         ocultarCerrado();
         return;
     }
 
-    if (barra) { barra.dataset.bloqueado = '1'; barra.setAttribute('aria-disabled', 'true'); barra.removeAttribute('data-bs-toggle'); }
-    if (btn) { btn.dataset.bloqueado = '1'; btn.setAttribute('aria-disabled', 'true'); btn.disabled = false; btn.innerHTML = `<i class="bi bi-clock"></i> Cerrado (hasta las ${esc(proxApertura)})`; }
-    btns.forEach(b => { if (!b.closest('.thumb-producto-cliente')) { b.disabled = false; b.dataset.bloqueado = '1'; b.setAttribute('aria-disabled', 'true'); } });
+    if (barra) { 
+        barra.dataset.bloqueado = '1'; 
+        barra.setAttribute('aria-disabled', 'true'); 
+        barra.removeAttribute('data-bs-toggle'); 
+    }
+    if (btn) { 
+        btn.dataset.bloqueado = '1'; 
+        btn.setAttribute('aria-disabled', 'true'); 
+        btn.disabled = false; 
+        btn.innerHTML = `<i class="bi bi-clock"></i> Cerrado (hasta las ${esc(proxApertura)})`; }
+    btns.forEach(b => { 
+        if (!b.closest('.thumb-producto-cliente')) { 
+            b.disabled = false; 
+            b.dataset.bloqueado = '1'; 
+            b.setAttribute('aria-disabled', 'true'); 
+        } 
+    });
 }
 
 function setEstadoVivo(esAbierto, proxima = '') {
@@ -99,7 +130,11 @@ function setEstadoVivo(esAbierto, proxima = '') {
     document.body.dataset.proximaApertura = proxApertura;
 
     const est = $('estadoLocal') || document.querySelector('[data-estado-local]');
-    if (est) { est.textContent = abierto ? 'Abierto' : 'Cerrado'; est.classList.toggle('is-abierto', abierto); est.classList.toggle('is-cerrado', !abierto); }
+    if (est) { 
+        est.textContent = abierto ? 'Abierto' : 'Cerrado'; 
+        est.classList.toggle('is-abierto', abierto); 
+        est.classList.toggle('is-cerrado', !abierto); 
+    }
     aplicarBloqueo();
     if (abierto) actualizarMediaPizza();
     else if (cambio) limpiarModales();
@@ -116,18 +151,18 @@ async function consultarEstado() {
 function renderBtn(btn, sel) {
     const nom = btn.getAttribute('data-nombre-pres') || '';
     const pre = parseFloat(btn.getAttribute('data-precio') || 0);
+    btn.classList.add('btn-opcion');
     btn.classList.toggle('seleccionado', sel);
     btn.classList.toggle('text-white', sel);
-    btn.classList.toggle('btn-opcion', !sel);
     btn.innerHTML = sel
         ? `<i class="bi bi-check2-circle fs-6"></i> <span>${esc(nom)} — ${pesos(pre)} (Agregado)</span>`
         : `<i class="bi bi-cart-plus"></i> <span class="texto-btn">${esc(nom)} — ${pesos(pre)}</span>`;
 }
 
 function toggleProductoCarrito(btn) {
-    const idPres = btn.getAttribute('data-id-pres');
+    const idPres = String(btn.getAttribute('data-id-pres') || '');
     if (!btn.classList.contains('seleccionado')) {
-        const idx = carrito.findIndex(i => i.id_presentacion == idPres);
+        const idx = carrito.findIndex(i => String(i.id_presentacion) === idPres);
         if (idx !== -1) carrito[idx].cantidad++;
         else carrito.push({
             id_producto: btn.getAttribute('data-id-prod'),
@@ -146,7 +181,8 @@ function toggleProductoCarrito(btn) {
 }
 
 function removerDelCarritoPorPresentacion(idPres) {
-    carrito = carrito.filter(i => i.id_presentacion != idPres);
+    const clave = String(idPres);
+    carrito = carrito.filter(i => String(i.id_presentacion) !== clave);
     actualizarVistaCarrito();
     if (!carrito.length) bootstrap.Modal.getInstance($('modalCarrito'))?.hide();
 }
@@ -157,6 +193,7 @@ function cambiarCantidad(idx, delta) {
     actualizarVistaCarrito();
 }
 
+//las medias pizzas deben ir de a pares, si hay una suelta se muestra un aviso y se bloquea el botón de confirmar
 function tieneMediaPizzaSuelta() {
     return carrito.filter(i => i.es_media_pizza).reduce((a, i) => a + i.cantidad, 0) % 2 !== 0;
 }
@@ -165,7 +202,11 @@ function actualizarMediaPizza() {
     const suelta = tieneMediaPizzaSuelta();
     $('avisoMediaPizza')?.classList.toggle('d-none', !suelta);
     const btn = $('btnConfirmar');
-    if (btn && abierto) { btn.disabled = false; btn.classList.toggle('bloqueado-media-pizza', suelta); btn.setAttribute('aria-disabled', suelta ? 'true' : 'false'); }
+    if (btn && abierto) { 
+        btn.disabled = false; 
+        btn.classList.toggle('bloqueado-media-pizza', suelta); 
+        btn.setAttribute('aria-disabled', suelta ? 'true' : 'false'); 
+    }
 }
 
 function enfocarMediaPizza() {
@@ -198,6 +239,7 @@ function actualizarVistaCarrito() {
     if ($('precioTotalBarra')) $('precioTotalBarra').textContent = pesos(total);
     if ($('precioTotalModal')) $('precioTotalModal').textContent = pesos(total);
     barra?.classList.toggle('is-visible', uds > 0);
+
     document.querySelectorAll('.btn-opcion, button.seleccionado').forEach(b => {
         const id = b.getAttribute('data-id-pres');
         if (id && b.classList.contains('seleccionado') && !carrito.some(i => i.id_presentacion == id)) renderBtn(b, false);
@@ -229,32 +271,42 @@ function abrirImagen(imgEl) {
     bootstrap.Modal.getOrCreateInstance(mod).show();
 }
 
+//intercepta fotos ampliadas y bloquea acciones cuando el local está cerrado
 document.addEventListener('click', (e) => {
     const thumb = e.target.closest('.thumb-producto-cliente');
-    if (thumb) { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); abrirImagen(thumb); return; }
+    if (thumb) { 
+        e.preventDefault(); 
+        e.stopPropagation(); 
+        e.stopImmediatePropagation(); 
+        abrirImagen(thumb); 
+        return; 
+    }
     if (e.target.closest('#avisoLocalCerrado .btn-close, #btnCerrarAvisoCerrado, [data-cerrar-aviso-cerrado]')) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        ocultarCerrado();
         return;
     }
     if (!abierto && e.target.closest('[data-bloqueado="1"], #barraCarrito, main button, .btn-opcion, #btnConfirmar')) {
-        e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); mostrarCerrado();
+        e.preventDefault(); 
+        e.stopPropagation(); 
+        e.stopImmediatePropagation(); 
+        mostrarCerrado();
     }
 }, true);
 
-document.addEventListener('click', (e) => {
-    if (e.target.closest('#avisoLocalCerrado .btn-close, #btnCerrarAvisoCerrado, [data-cerrar-aviso-cerrado]')) {
-        e.preventDefault();
-        ocultarCerrado();
-    }
-});
-
 document.addEventListener('keydown', (e) => {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.thumb-producto-cliente')) {
-        e.preventDefault(); abrirImagen(e.target.closest('.thumb-producto-cliente'));
+        e.preventDefault(); 
+        abrirImagen(e.target.closest('.thumb-producto-cliente'));
     }
 });
 
+//mensaje del pedido enviado a wasap
 document.addEventListener('DOMContentLoaded', () => {
     aplicarBloqueo();
+
     const syncAviso = () => {
         try {
             const d = JSON.parse(sessionStorage.getItem('aldana_ultimo_pedido') || 'null');
@@ -266,11 +318,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
     ['modalImagenProducto', 'modalCarrito'].forEach(id => {
         const el = $(id);
-        el?.addEventListener('hide.bs.modal', () => { if (el.contains(document.activeElement)) document.activeElement.blur(); });
+        el?.addEventListener('hide.bs.modal', () => { 
+            if (el.contains(document.activeElement)) document.activeElement.blur(); 
+        });
     });
-    $('modalImagenProducto')?.addEventListener('hidden.bs.modal', () => { const img = $('imgModalProducto'); if (img) { img.src = ''; img.alt = ''; } });
+    $('modalImagenProducto')?.addEventListener('hidden.bs.modal', () => { 
+        const img = $('imgModalProducto'); 
+        if (img) { img.src = ''; img.alt = ''; } 
+    });
 
-    window.addEventListener('focus', () => { if (!document.querySelector('.modal.show')) limpiarModales(); syncAviso(); });
+    window.addEventListener('focus', () => { 
+        if (!document.querySelector('.modal.show')) limpiarModales(); 
+        syncAviso(); 
+    });
     window.addEventListener('pageshow', syncAviso);
 
     $('btnConfirmar')?.addEventListener('click', (e) => {
@@ -285,6 +345,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const btn = $('btnConfirmar');
         btn.disabled = true; btn.textContent = 'Guardando pedido...';
+
         const payload = {
             nombre_cliente: $('nombre_cliente').value.trim(),
             metodo_pago_pedido: $('metodo_pago_pedido').value,
@@ -293,14 +354,41 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         try {
-            const r = await fetch('guardar_pedido.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+            const r = await fetch('guardar_pedido.php', { 
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, 
+                body: JSON.stringify(payload) 
+            });
+
             const res = await r.json();
             if (!res.ok) return alert('Error al guardar el pedido: ' + res.error);
 
-            let msg = `*NUEVO PEDIDO #${res.id_pedido}*\n*Cliente:* ${payload.nombre_cliente}\n*Ubicación:* Mandar ubi por WhatsApp\n*Pago:* ${payload.metodo_pago_pedido}\n\n*Detalle:*\n`;
-            carrito.forEach(it => { msg += `• ${it.cantidad}x ${it.descripcion_producto} (${pesos(it.precio_presentacion * it.cantidad)})\n`; });
-            if (payload.observaciones_pedido) msg += `\n*Notas:* ${payload.observaciones_pedido}\n`;
-            msg += `\n*Envío:* Según zona\n*TOTAL: ${pesos(res.total_pedido)}*`;
+            const lineas = [
+                `🛵 *ALDANA DELIVERY — PEDIDO #${res.id_pedido}*`,
+                "━━━━━━━━━━━━━━━━━━━━",
+                `👤 *Cliente:* ${payload.nombre_cliente}`,
+                "📍 *Ubicación:* Mandar ubi por WhatsApp",
+                `💳 *Pago:* ${payload.metodo_pago_pedido}`
+            ];
+
+            if (payload.observaciones_pedido && payload.observaciones_pedido.trim()) {
+                lineas.push(`📝 *Notas:* ${payload.observaciones_pedido.trim()}`);
+            }
+
+            lineas.push("", "🍽️ *Detalle:*");
+
+            carrito.forEach((it) => {
+                lineas.push(
+                    `• ${it.cantidad}x ${it.descripcion_producto} (${pesos(it.precio_presentacion * it.cantidad)})`
+                );
+            });
+
+            lineas.push(
+                "",
+                "🚚 *Envío:* Según zona",
+                `💰 *TOTAL: ${pesos(res.total_pedido)}*`
+            );
+
+            let msg = lineas.join("\n");
 
             const datosAviso = { id_pedido: res.id_pedido, timestamp: Date.now() };
             sessionStorage.setItem('aldana_ultimo_pedido', JSON.stringify(datosAviso));
@@ -308,7 +396,7 @@ document.addEventListener('DOMContentLoaded', () => {
             actualizarVistaCarrito();
             limpiarModales();
             pintarAvisoPedido(datosAviso);
-            window.open(`https://wa.me/${TEL.replace(/\D/g, '')}?text=${encodeURIComponent(msg)}`, '_blank');
+            window.open(`https://wa.me/${TEL.replace(/\D/g, '')}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
         } catch {
             alert('Error de conexión con el servidor.');
         } finally {
@@ -320,7 +408,9 @@ document.addEventListener('DOMContentLoaded', () => {
     consultarEstado();
     clearInterval(timerEstado);
     timerEstado = setInterval(consultarEstado, 30000);
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') consultarEstado(); });
+    document.addEventListener('visibilitychange', () => { 
+        if (document.visibilityState === 'visible') consultarEstado(); 
+    });
 });
 
 window.addEventListener('scroll', () => $('nombreFijoScroll')?.classList.toggle('visible', window.scrollY > 90), { passive: true });

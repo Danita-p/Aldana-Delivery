@@ -1,8 +1,259 @@
-<!-- MENÚ -->
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const {urlActual, postForm, flash} = window.AldenaAdmin;
+
+    // Reemplaza #contenedor-lista-productos con el HTML fresco de la pestaña menú
+    async function recargarListaProductos(conFade = false) {
+        const urlLista = new URL(window.location.href);
+        urlLista.searchParams.set("tab", "menu");
+        const res = await fetch(urlLista.toString());
+        if (!res.ok) return;
+
+        const doc = new DOMParser().parseFromString(await res.text(), "text/html");
+        const nuevaLista = doc.querySelector("#contenedor-lista-productos");
+        const listaActual = document.querySelector("#contenedor-lista-productos");
+        if (!nuevaLista || !listaActual) return;
+
+        if (conFade) listaActual.style.opacity = "0.4";
+        listaActual.innerHTML = nuevaLista.innerHTML;
+        if (conFade) listaActual.style.opacity = "1";
+    }
+
+    // 1. Pausar / activar stock
+    document.querySelectorAll(".form-toggle-stock").forEach((form) => {
+        form.addEventListener("submit", async function(e) {
+            e.preventDefault();
+            const res = await postForm(this, { toggle_stock: "1" });
+            if (!res.ok) return;
+
+            const boton = this.querySelector("button");
+            const idProd = this.getAttribute("data-id-producto");
+            const inputEstado = this.querySelector('input[name="estado_actual"]');
+            const estabaActivo = inputEstado.value === "1";
+
+            inputEstado.value = estabaActivo ? "0" : "1";
+            boton.textContent = estabaActivo ? "Activar" : "Pausar (Sin stock)";
+            boton.className = estabaActivo
+                ? `btn btn-sm btn-success btn-stock-${idProd}`
+                : `btn btn-sm btn-outline-danger btn-stock-${idProd}`;
+        });
+    });
+
+    // 2. Actualizar precios y agregar presentaciones
+    document.addEventListener("submit", async function(e) {
+        const form = e.target.closest("form");
+        if (!form || !form.closest(".card-body")) return;
+        if (form.id === "form-crear-producto") return;
+        if (form.matches(".form-toggle-stock, .form-foto, .form-eliminar-producto")) return;
+
+        const submitter = e.submitter;
+        const esActualizarPrecio = submitter?.name === "actualizar_precio";
+        const esNuevaOpcion = submitter?.name === "agregar_presentacion";
+        if (!esActualizarPrecio && !esNuevaOpcion) return;
+
+        e.preventDefault();
+        const extra = { [submitter.name]: submitter.value || "1" };
+        const res = await postForm(form, extra);
+        if (!res.ok) return;
+
+       const cardBody = form.closest(".card-body") || form;
+
+       if (esNuevaOpcion) {
+            const idProd = form.querySelector('input[name="id_producto"]')?.value;
+            form.reset();
+            const card = idProd ? document.querySelector(`.card-prod-${idProd}`) : null;
+            flash(card || cardBody);
+            return;
+        }
+    });
+
+    // 3. Modal de edición de nombre / descripción
+    const modalEl = document.getElementById("modalEditarProducto");
+    const modalEditar = modalEl && window.bootstrap ? new bootstrap.Modal(modalEl) : null;
+    const formModal = document.getElementById("formModalEditarProducto");
+    const tituloModal = document.getElementById("modalEditarTitulo");
+    const inputId = document.getElementById("modalEditarId");
+    const hiddenNombre = document.getElementById("modalEditarNombreHidden");
+    const hiddenDesc = document.getElementById("modalEditarDescHidden");
+    const bloqueNombre = document.getElementById("bloqueInputNombre");
+    const bloqueDesc = document.getElementById("bloqueInputDesc");
+    const inputNombre = document.getElementById("modalInputNombre");
+    const inputDesc = document.getElementById("modalInputDesc");
+
+    let cardBodyActivo = null;
+    let campoActivo = null;
+
+    document.addEventListener("click", (e) => {
+        const btnLapiz = e.target.closest(".btn-editar-campo");
+        if (!btnLapiz || !modalEditar) return;
+
+        cardBodyActivo = btnLapiz.closest(".card-body");
+        if (!cardBodyActivo) return;
+
+        const idProd = cardBodyActivo.querySelector('input[name="id_producto"]')?.value || "";
+        const nombreActual = cardBodyActivo.querySelector(".titulo-producto")?.textContent?.trim() || "";
+        const descEl = cardBodyActivo.querySelector(".texto-descripcion-producto");
+        const descActual = descEl && !descEl.querySelector("span.fst-italic") ? descEl.textContent.trim() : "";
+
+        campoActivo = btnLapiz.dataset.campo;
+        inputId.value = idProd;
+        hiddenNombre.value = nombreActual;
+        hiddenDesc.value = descActual;
+
+        if (campoActivo === "nombre") {
+            tituloModal.textContent = "Cambiar nombre";
+            bloqueNombre.classList.remove("d-none");
+            bloqueDesc.classList.add("d-none");
+            inputNombre.required = true;
+            inputNombre.value = nombreActual;
+            modalEditar.show();
+            setTimeout(() => inputNombre.focus(), 200);
+        } else {
+            tituloModal.textContent = "Cambiar descripción";
+            bloqueNombre.classList.add("d-none");
+            bloqueDesc.classList.remove("d-none");
+            inputNombre.required = false;
+            inputDesc.value = descActual;
+            modalEditar.show();
+            setTimeout(() => inputDesc.focus(), 200);
+        }
+    });
+
+    if (formModal) {
+        formModal.addEventListener("submit", async function(e) {
+            e.preventDefault();
+
+            if (campoActivo === "nombre") {
+                hiddenNombre.value = inputNombre.value.trim();
+            } else {
+                hiddenDesc.value = inputDesc.value.trim();
+            }
+
+            const res = await postForm(this, { actualizar_producto: "1" });
+            if (!res.ok) return;
+
+            if (cardBodyActivo) {
+                const tituloEl = cardBodyActivo.querySelector(".titulo-producto");
+                if (tituloEl && hiddenNombre.value) tituloEl.textContent = hiddenNombre.value;
+
+                const descEl = cardBodyActivo.querySelector(".texto-descripcion-producto");
+                if (descEl) {
+                    descEl.innerHTML = hiddenDesc.value
+                        ? ""
+                        : '<span class="fst-italic text-muted">Sin descripción</span>';
+                    if (hiddenDesc.value) descEl.textContent = hiddenDesc.value;
+                }
+                flash(cardBodyActivo);
+            }
+
+            modalEditar?.hide();
+        });
+    }
+
+    // 4. Actualización de foto con previsualización local
+    document.addEventListener("submit", async function(e) {
+        const form = e.target.closest("form.form-foto");
+        if (!form) return;
+
+        e.preventDefault();
+        e.stopImmediatePropagation();
+
+        const btn = form.querySelector('button[type="submit"]');
+        if (btn) btn.disabled = true;
+
+        const idProd = form.querySelector('input[name="id_producto"]')?.value;
+        try {
+            const res = await postForm(form, { actualizar_foto: "1" });
+            const data = await res.json().catch(() => null);
+            if (!res.ok || !data || data.ok === false) return;
+
+            const inputFile = form.querySelector('input[type="file"]');
+            const archivo = inputFile?.files?.[0];
+            if (archivo) {
+                const img = form.querySelector("img.thumb-producto-admin");
+                if (img) img.src = URL.createObjectURL(archivo);
+                inputFile.value = "";
+            }
+
+            const card = idProd ? document.querySelector(`.card-prod-${idProd}`) : form.closest(".card");
+            flash(card || form.closest(".card-body"));
+        } finally {
+            if (btn) btn.disabled = false;
+        }
+    }, true);
+
+    // 5. Eliminación de presentaciones y productos completos
+    document.addEventListener("submit", async function(e) {
+        const btn = e.submitter;
+        const form = btn?.closest("form") || e.target.closest("form");
+        if (!btn || !form) return;
+
+        if (btn.name === "eliminar_presentacion") {
+            e.preventDefault();
+            const idPres = form.querySelector('input[name="id_presentacion"]')?.value;
+            if (!idPres) return;
+
+            const fd = new FormData(form);
+            fd.set("id_presentacion", idPres);
+            fd.append("eliminar_presentacion", "1");
+
+            const res = await fetch(urlActual, { method: "POST", body: fd });
+            if (!res.ok) return;
+
+            form.style.opacity = "0";
+            flash(form, "#f8d7da", 300);
+            setTimeout(() => form.remove(), 300);
+        }
+
+        if (btn.name === "eliminar_producto") {
+            e.preventDefault();
+            const idProd = form.querySelector('input[name="id_producto"]')?.value || "";
+            const card = (idProd && document.querySelector(`.card-prod-${idProd}`)) || form.closest(".card");
+            const res = await postForm(form, { eliminar_producto: "1" });
+            if (!res.ok) return;
+            if (card) {
+                card.style.opacity = "0";
+                flash(card, "#f8d7da", 400);
+                setTimeout(() => card.remove(), 400);
+            }
+        }
+    });
+
+    // 6. Alta de producto nuevo con bloqueo anti-doble envío
+    const formCrearProducto = document.getElementById("form-crear-producto");
+    if (formCrearProducto) {
+        let enviandoProducto = false;
+        formCrearProducto.addEventListener("submit", async function(e) {
+            e.preventDefault();
+            if (enviandoProducto) return;
+            enviandoProducto = true;
+            try {
+                const res = await postForm(this, { agregar_producto: "1" });
+                const data = await res.json();
+                if (!res.ok || !data.ok) {
+                    console.error("Error al crear producto:", data?.error);
+                    return;
+            }      
+                this.reset();
+                const collapseEl = document.getElementById("formNuevoProducto");
+                if (collapseEl && window.bootstrap) {
+                    bootstrap.Collapse.getInstance(collapseEl)?.hide();
+                }
+                await recargarListaProductos(true);
+            } finally {
+                enviandoProducto = false;
+            }
+        });
+    }
+});
+</script>
+
+<!-- PESTAÑA 2: MENÚ -->
 <div class="tab-pane fade <?= $tabActiva === 'menu' ? 'show active' : '' ?>" id="tab-menu">
-    <!-- Botón principal para desplegar el formulario de carga -->
     <div class="mb-4">
-        <button class="btn btn-agregar-producto w-100 py-2 fw-bold shadow-sm d-flex align-items-center justify-content-center gap-2 text-white"
+        <!-- boton para desplegar el formulario de carga de producto -->
+        <button class="btn btn-agregar-producto w-100 py-2 fw-bold shadow-sm 
+        d-flex align-items-center justify-content-center gap-2 text-white"
             type="button"
             data-bs-toggle="collapse"
             data-bs-target="#formNuevoProducto"
@@ -12,7 +263,7 @@
         </button>
     </div>
 
-    <!-- Contenedor desplegable del formulario de carga -->
+    <!-- Formulario colapsable -->
     <div class="collapse mb-4" id="formNuevoProducto">
         <div class="card shadow-sm p-3">
             <div class="card-body">
@@ -33,7 +284,7 @@
                         <input type="text" name="descripcion_producto" class="form-control form-control-sm" placeholder="Ingredientes o descripción corta (opcional)">
                     </div>
                     <div class="col-md-5">
-                        <input type="file" name="imagen_producto" accept="image/*" class="form-control form-control-sm" title="Foto del plato (opcional)">
+                        <input type="file" name="imagen_producto" accept="image/jpeg,image/png,image/webp" class="form-control form-control-sm" title="Foto del plato">
                     </div>
                     <div class="col-6">
                         <input type="text" name="nombre_presentacion" class="form-control form-control-sm" placeholder="Tamaño (Ej: Entera / Unidad)" required>
@@ -86,14 +337,26 @@
                                 <?php
                                 $idProd     = (int)$prod['id_producto'];
                                 $archivoImg = !empty($prod['imagen']) ? basename((string)$prod['imagen']) : '';
+                                // Evita mostrar el placeholder sin_foto.jpg como miniatura en el admin
                                 $tieneFoto  = $archivoImg !== '' && $archivoImg !== 'sin_foto.jpg' && file_exists('../assets/img/' . $archivoImg);
                                 ?>
                                 <div class="card shadow-sm border-0 card-prod-<?= $idProd ?>">
                                     <div class="card-body">
+                                        <!-- Encabezado: nombre, botón editar, pausar/activar y eliminar producto -->
+                                        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                                            <div class="flex-grow-1">
+                                                <div class="d-flex align-items-center gap-1">
+                                                    <strong class="text-dark fs-6 titulo-producto"><?= htmlspecialchars($prod['nombre_producto']) ?></strong>
+                                                    <button type="button"
+                                                        class="btn btn-link btn-sm p-0 text-secondary btn-editar-campo"
+                                                        data-campo="nombre"
+                                                        title="Editar nombre">
+                                                        <i class="bi bi-pencil"></i>
+                                                    </button>
+                                                </div>
+                                            </div>
 
-                                        <div class="d-flex justify-content-between align-items-center mb-2">
-                                            <strong class="text-dark fs-6"><?= htmlspecialchars($prod['nombre_producto']) ?></strong>
-                                            <div class="d-flex align-items-center gap-2">
+                                            <div class="d-flex align-items-center gap-2 flex-shrink-0">
                                                 <form method="POST" class="m-0 form-toggle-stock" data-id-producto="<?= $idProd ?>">
                                                     <input type="hidden" name="id_producto" value="<?= $idProd ?>">
                                                     <input type="hidden" name="estado_actual" value="<?= (int)$prod['disponible'] ?>">
@@ -111,6 +374,25 @@
                                             </div>
                                         </div>
 
+                                        <!-- Descripción editable mediante modal -->
+                                        <div class="mb-2 w-100">
+                                            <div class="d-flex align-items-center gap-1 small text-muted fw-semibold">
+                                                <span>Descripción</span>
+                                                <button type="button"
+                                                    class="btn btn-link btn-sm p-0 text-secondary btn-editar-campo"
+                                                    data-campo="descripcion"
+                                                    title="Editar descripción">
+                                                    <i class="bi bi-pencil"></i>
+                                                </button>
+                                            </div>
+                                            <div class="small text-secondary texto-descripcion-producto">
+                                                <?= !empty($prod['descripcion_producto'])
+                                                    ? htmlspecialchars($prod['descripcion_producto'])
+                                                    : '<span class="fst-italic text-muted">Sin descripción</span>' ?>
+                                            </div>
+                                        </div>
+
+                                        <!-- Cambio de foto del producto -->
                                         <form method="POST" enctype="multipart/form-data" class="d-flex align-items-center gap-2 mb-3 bg-white p-2 rounded shadow-sm form-foto">
                                             <input type="hidden" name="id_producto" value="<?= $idProd ?>">
                                             <?php if ($tieneFoto): ?>
@@ -118,10 +400,11 @@
                                             <?php else: ?>
                                                 <div class="bg-secondary-subtle text-muted d-flex align-items-center justify-content-center thumb-producto-admin thumb-producto-vacio">Sin foto</div>
                                             <?php endif; ?>
-                                            <input type="file" name="imagen_producto" accept="image/*" class="form-control form-control-sm" required>
+                                            <input type="file" name="imagen_producto" accept="image/jpeg,image/png,image/webp" class="form-control form-control-sm" required>
                                             <button type="submit" name="actualizar_foto" class="btn btn-outline-secondary btn-sm text-nowrap">Actualizar</button>
                                         </form>
 
+                                        <!-- Presentaciones existentes: edición de precio o baja -->
                                         <?php foreach ($prod['presentaciones'] ?? [] as $pr): ?>
                                             <form method="POST" class="d-flex align-items-center gap-2 mb-2 form-eliminar-presentacion">
                                                 <input type="hidden" name="id_presentacion" value="<?= (int)$pr['id_presentacion'] ?>">
@@ -137,13 +420,13 @@
                                             </form>
                                         <?php endforeach; ?>
 
+                                        <!-- Alta de nueva presentación para este producto -->
                                         <form method="POST" class="d-flex gap-2 mt-3 pt-2 border-top">
                                             <input type="hidden" name="id_producto" value="<?= $idProd ?>">
                                             <input type="text" name="nombre_presentacion" class="form-control form-control-sm bg-white" placeholder="Nueva opción (ej: Media)" required>
                                             <input type="number" step="0.01" name="precio_presentacion" class="form-control form-control-sm bg-white input-precio-nueva-opcion" placeholder="Precio" required>
                                             <button type="submit" name="agregar_presentacion" class="btn btn-outline-primary btn-sm text-nowrap">Agregar Opcion</button>
                                         </form>
-
                                     </div>
                                 </div>
                             <?php endforeach; ?>
@@ -153,148 +436,34 @@
             </div>
         <?php endforeach; ?>
     </div>
+
+    <!-- Modal compartido para editar nombre o descripción -->
+    <div class="modal fade" id="modalEditarProducto" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content border-0 shadow">
+                <form method="POST" id="formModalEditarProducto">
+                    <div class="modal-header py-2">
+                        <h6 class="modal-title fw-bold mb-0" id="modalEditarTitulo">Cambiar nombre</h6>
+                        <button type="button" class="btn-close btn-sm" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    </div>
+                    <div class="modal-body py-3">
+                        <input type="hidden" name="id_producto" id="modalEditarId">
+                        <input type="hidden" name="nombre_producto" id="modalEditarNombreHidden">
+                        <input type="hidden" name="descripcion_producto" id="modalEditarDescHidden">
+
+                        <div id="bloqueInputNombre">
+                            <input type="text" id="modalInputNombre" class="form-control form-control-sm" placeholder="Escribí el nuevo nombre" required>
+                        </div>
+                        <div id="bloqueInputDesc" class="d-none">
+                            <textarea id="modalInputDesc" class="form-control form-control-sm" rows="3" placeholder="Escribí la nueva descripción (opcional)"></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer py-2">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" name="actualizar_producto" class="btn btn-primary btn-sm">Guardar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
 </div>
-
-<script>
-document.addEventListener("DOMContentLoaded", () => {
-    const { urlActual, postForm, flash } = window.AldenaAdmin;
-
-    document.querySelectorAll(".form-toggle-stock").forEach((form) => {
-        form.addEventListener("submit", async function(e) {
-            e.preventDefault();
-            const res = await postForm(this, { toggle_stock: "1" });
-            if (!res.ok) return;
-
-            const boton = this.querySelector("button");
-            const idProd = this.getAttribute("data-id-producto");
-            const inputEstado = this.querySelector('input[name="estado_actual"]');
-            const estabaActivo = inputEstado.value === "1";
-
-            inputEstado.value = estabaActivo ? "0" : "1";
-            boton.textContent = estabaActivo ? "Activar" : "Pausar (Sin stock)";
-            boton.className = estabaActivo
-                ? `btn btn-sm btn-success btn-stock-${idProd}`
-                : `btn btn-sm btn-outline-danger btn-stock-${idProd}`;
-        });
-    });
-
-    document.querySelectorAll(".card-body form:not(.form-toggle-stock):not(.form-foto):not(#form-crear-producto):not(.form-eliminar-producto):not(.form-eliminar-presentacion)").forEach((form) => {
-        form.addEventListener("submit", async function(e) {
-            e.preventDefault();
-            const extra = e.submitter && e.submitter.name ? { [e.submitter.name]: e.submitter.value || "1" } : {};
-            const esNuevaOpcion = !!(e.submitter && e.submitter.name === "agregar_presentacion");
-            const res = await postForm(this, extra);
-            if (!res.ok) return;
-
-            if (esNuevaOpcion) {
-                this.reset();
-                const urlLista = new URL(window.location.href);
-                urlLista.searchParams.set("tab", "menu");
-                const doc = new DOMParser().parseFromString(await (await fetch(urlLista.toString())).text(), "text/html");
-                const nuevaLista = doc.querySelector("#contenedor-lista-productos");
-                const listaActual = document.querySelector("#contenedor-lista-productos");
-                if (nuevaLista && listaActual) listaActual.innerHTML = nuevaLista.innerHTML;
-                return;
-            }
-            flash(this);
-        });
-    });
-
-    document.querySelectorAll(".form-foto").forEach((form) => {
-        form.addEventListener("submit", async function(e) {
-            e.preventDefault();
-            const extra = e.submitter && e.submitter.name ? { [e.submitter.name]: e.submitter.value || "1" } : { actualizar_foto: "1" };
-            const res = await postForm(this, extra);
-            if (!res.ok) return;
-
-            const archivo = this.querySelector('input[type="file"]')?.files?.[0];
-            if (archivo) {
-                const reader = new FileReader();
-                reader.onload = (ev) => {
-                    const actual = this.querySelector("img") || this.querySelector("div");
-                    if (!actual) return;
-                    if (actual.tagName === "DIV") {
-                        const img = document.createElement("img");
-                        img.alt = "Foto";
-                        img.className = "thumb-producto-admin";
-                        img.src = ev.target.result;
-                        actual.replaceWith(img);
-                    } else {
-                        actual.src = ev.target.result;
-                    }
-                };
-                reader.readAsDataURL(archivo);
-            }
-            flash(this);
-        });
-    });
-
-    document.addEventListener("submit", async function(e) {
-        const btn = e.submitter;
-        const form = btn?.closest("form") || e.target.closest("form");
-        if (!btn || !form) return;
-
-        if (btn.name === "eliminar_presentacion") {
-            e.preventDefault();
-            const idPres = form.querySelector('input[name="id_presentacion"]')?.value;
-            if (!idPres) return;
-
-            const fd = new FormData(form);
-            fd.set("id_presentacion", idPres);
-            fd.append("eliminar_presentacion", "1");
-
-            const res = await fetch(urlActual, { method: "POST", body: fd });
-            if (!res.ok) return;
-
-            form.style.opacity = "0";
-            flash(form, "#f8d7da", 300);
-            setTimeout(() => form.remove(), 300);
-        }
-
-        if (btn.name === "eliminar_producto") {
-            e.preventDefault();
-            const idProd = form.querySelector('input[name="id_producto"]')?.value || "";
-            const card = (idProd && document.querySelector(`.card-prod-${idProd}`)) || form.closest(".card");
-            const res = await postForm(form, { eliminar_producto: "1" });
-            if (!res.ok) return;
-            if (card) {
-                card.style.opacity = "0";
-                flash(card, "#f8d7da", 400);
-                setTimeout(() => card.remove(), 400);
-            }
-        }
-    });
-
-    const formCrearProducto = document.getElementById("form-crear-producto");
-    if (formCrearProducto) {
-        let enviandoProducto = false;
-        formCrearProducto.addEventListener("submit", async function(e) {
-            e.preventDefault();
-            if (enviandoProducto) return;
-            enviandoProducto = true;
-            try {
-                const res = await postForm(this, { agregar_producto: "1" });
-                const data = await res.json();
-                if (!res.ok || !data.ok) return;
-
-                this.reset();
-                const collapseEl = document.getElementById("formNuevoProducto");
-                if (collapseEl && window.bootstrap) bootstrap.Collapse.getInstance(collapseEl)?.hide();
-
-                const urlLista = new URL(window.location.href);
-                urlLista.searchParams.set("tab", "menu");
-                const doc = new DOMParser().parseFromString(await (await fetch(urlLista.toString())).text(), "text/html");
-                const nuevaLista = doc.querySelector("#contenedor-lista-productos");
-                const listaActual = document.querySelector("#contenedor-lista-productos");
-                if (nuevaLista && listaActual) {
-                    listaActual.style.opacity = "0.4";
-                    listaActual.innerHTML = nuevaLista.innerHTML;
-                    listaActual.style.opacity = "1";
-                }
-            } finally {
-                enviandoProducto = false;
-            }
-        });
-    }
-});
-</script>
