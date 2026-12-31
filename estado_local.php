@@ -10,4 +10,4 @@ echo json_encode([
     'ok'               => true,
     'abierto'          => $abierto,
     'proxima_apertura' => $abierto ? '' : obtenerProximaApertura(),
-]);
+], JSON_UNESCAPED_UNICODE);

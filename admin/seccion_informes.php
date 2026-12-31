@@ -58,6 +58,7 @@
 </div>
 
 <script>
+    //actualiza solo #contenedor-informe al enviar el formulario de filtro de mes
 document.addEventListener("DOMContentLoaded", () => {
     document.addEventListener("submit", async (e) => {
         const form = e.target;

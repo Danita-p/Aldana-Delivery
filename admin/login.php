@@ -6,8 +6,8 @@ if (!empty($_SESSION['admin_logueado'])) {
     exit;
 }
 
-require_once '../clases/Conexion.php';
-require_once '../clases/Administrador.php';
+require_once __DIR__ . '/../clases/Conexion.php';
+require_once __DIR__ . '/../clases/Administrador.php';
 
 $errorLogin = isset($_GET['error']);
 

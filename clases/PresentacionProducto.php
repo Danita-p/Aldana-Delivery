@@ -16,14 +16,6 @@ class PresentacionProducto {
         return $stmt->fetchAll();
     }
 
-    public function actualizarPrecioYDisponibilidad($idPresentacion, $nuevoPrecio, $disponible) {
-        $sql = "UPDATE presentacion_producto 
-                SET precio_presentacion = ?, disponibilidad_presentacion = ? 
-                WHERE id_presentacion = ?";
-        $stmt = $this->pdo->prepare($sql);
-        return $stmt->execute([$nuevoPrecio, $disponible, $idPresentacion]);
-    }
-
     public function actualizarPrecio($idPresentacion, $nuevoPrecio) {
         $sql = "UPDATE presentacion_producto 
                 SET precio_presentacion = ? 
@@ -63,7 +55,9 @@ class PresentacionProducto {
 
             return $ok;
         } catch (Throwable $e) {
-            $this->pdo->rollBack();
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
             throw $e;
         }
     }

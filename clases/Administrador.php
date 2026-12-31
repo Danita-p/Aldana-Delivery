@@ -12,12 +12,11 @@ class Administrador {
         $stmt->execute([$usuario]);
         $admin = $stmt->fetch();
 
-        // Si existe el usuario y la contraseña coincide con el hash guardado
+        // verifica si existe el usuario y si la contraseña coincide con el hash guardado
         if ($admin && password_verify($password, $admin['password_admin'])) {
-            return $admin; // Devuelve los datos del administrador
+            return $admin;
         }
-
-        return false; // Datos incorrectos
+        return false; 
     }
 }
 ?>

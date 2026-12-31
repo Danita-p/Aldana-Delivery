@@ -3,17 +3,18 @@ header('Content-Type: application/json; charset=utf-8');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
-    echo json_encode(['ok' => false, 'error' => 'Método no permitido.']);
+    echo json_encode(['ok' => false, 'error' => 'Método no permitido.'], JSON_UNESCAPED_UNICODE);
     exit;
 }
 
 require_once __DIR__ . '/clases/Conexion.php';
 require_once __DIR__ . '/clases/Pedido.php';
-
 require_once __DIR__ . '/includes/horario.php';
+
+//evita guardar pedidos si el local está cerrado
 if (!localEstaAbierto()) {
     http_response_code(403);
-    echo json_encode(['ok' => false, 'error' => 'El local está cerrado en este horario.']);
+    echo json_encode(['ok' => false, 'error' => 'El local está cerrado en este horario.'], JSON_UNESCAPED_UNICODE);
     exit;
 }
 
@@ -21,7 +22,7 @@ $input = json_decode(file_get_contents('php://input') ?: '', true);
 
 if (!is_array($input)) {
     http_response_code(400);
-    echo json_encode(['ok' => false, 'error' => 'JSON inválido.']);
+    echo json_encode(['ok' => false, 'error' => 'JSON inválido.'], JSON_UNESCAPED_UNICODE);
     exit;
 }
 
@@ -30,14 +31,14 @@ $itemsInput    = is_array($input['items'] ?? null) ? $input['items'] : [];
 
 if ($nombreCliente === '' || empty($itemsInput)) {
     http_response_code(400);
-    echo json_encode(['ok' => false, 'error' => 'Faltan datos obligatorios del pedido.']);
+    echo json_encode(['ok' => false, 'error' => 'Faltan datos obligatorios del pedido.'], JSON_UNESCAPED_UNICODE);
     exit;
 }
 
 try {
     $pdo = (new Conexion())->getConexion();
 
-    // Calcular total real consultando precios y disponibilidad en la BD
+    // Calcular total real y verificar disponibilidad de productos y presentaciones
     $totalPedido    = 0.0;
     $itemsValidados = [];
 
@@ -47,6 +48,7 @@ try {
         INNER JOIN producto p ON p.id_producto = pr.id_producto
         WHERE pr.id_presentacion = ?
           AND p.disponibilidad_producto = 1
+          AND pr.disponibilidad_presentacion = 1
     ');
 
     foreach ($itemsInput as $item) {
@@ -79,7 +81,7 @@ try {
 
     if (empty($itemsValidados)) {
         http_response_code(400);
-        echo json_encode(['ok' => false, 'error' => 'No hay productos válidos en el carrito.']);
+        echo json_encode(['ok' => false, 'error' => 'No hay productos válidos en el carrito.'], JSON_UNESCAPED_UNICODE);
         exit;
     }
 
@@ -95,11 +97,12 @@ try {
 
     if (is_array($resultado)) {
         $resultado['ok'] = $resultado['ok'] ?? true;
-        echo json_encode($resultado);
+        echo json_encode($resultado, JSON_UNESCAPED_UNICODE);
     } else {
-        echo json_encode(['ok' => (bool)$resultado]);
+        echo json_encode(['ok' => (bool)$resultado], JSON_UNESCAPED_UNICODE);
     }
 } catch (Throwable $e) {
+    error_log('Error en guardar_pedido.php: ' . $e->getMessage());
     http_response_code(500);
-    echo json_encode(['ok' => false, 'error' => $e->getMessage()]);
+    echo json_encode(['ok' => false, 'error' => 'No se pudo registrar el pedido.'], JSON_UNESCAPED_UNICODE);
 }

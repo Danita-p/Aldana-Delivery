@@ -10,6 +10,7 @@ const HORARIO_CONFIG = [
     'hora_corte_madrugada' => 2, // 00:00 a 01:59 pertenecen a la jornada del día anterior
 ];
 
+//devuelve la fecha de la jornada actual según la hora de corte definida en HORARIO_CONFIG
 function obtenerFechaJornadaActual(?DateTimeImmutable $ahora = null): string
 {
     $ref = $ahora ?? new DateTimeImmutable('now');
@@ -19,6 +20,7 @@ function obtenerFechaJornadaActual(?DateTimeImmutable $ahora = null): string
         : $ref->format('Y-m-d');
 }
 
+//calcula el rango de 14 horas de la jornada según la fecha dada (desde 12:00 hasta 02:00 del día siguiente)
 function obtenerRangoJornada(string $fechaYmd): array
 {
     $fechaLimpia = preg_match('/^\d{4}-\d{2}-\d{2}$/', $fechaYmd)
@@ -58,7 +60,6 @@ function localEstaAbierto(?DateTimeImmutable $ahora = null): bool
             return true;
         }
     }
-
     return false;
 }
 
